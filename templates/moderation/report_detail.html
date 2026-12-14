@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}处理举报 #{{ report.id }} · 管理后台{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'moderation:reports' %}">返回举报列表</a>
+<section class="detail-heading">
+  <div>
+    <div class="card-meta">
+      <span class="badge {{ report.status|badge_class }}">{{ report.get_status_display }}</span>
+      <span>{{ report.get_target_type_display }} #{{ report.target_id }}</span>
+      <span>{{ report.report_type }}</span>
+    </div>
+    <h1>举报 #{{ report.id }}</h1>
+    <p class="text-muted">举报人 {{ report.reporter.name }} · {{ report.created_at|date:"Y-m-d H:i" }}</p>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card card-body">
+      <h2>举报说明</h2>
+      <p class="pre-wrap">{{ report.description }}</p>
+      {% if report.result %}<p class="text-muted">处理结果：{{ report.result }}</p>{% endif %}
+    </section>
+
+    <section class="card card-body">
+      <h2>被举报对象</h2>
+      {% if target %}
+        {% if report.target_type == 'item' %}
+          <dl class="description-list">
+            <div><dt>标题</dt><dd><a href="{% url 'lostfound:detail' target.id %}">{{ target.title }}</a></dd></div>
+            <div><dt>类型</dt><dd>{{ target.get_kind_display }}</dd></div>
+            <div><dt>发布人</dt><dd>{{ target.owner.name }}</dd></div>
+            <div><dt>状态</dt><dd><span class="badge {{ target.status|badge_class }}">{{ target.status|status_label }}</span></dd></div>
+          </dl>
+        {% elif report.target_type == 'product' %}
+          <dl class="description-list">
+            <div><dt>标题</dt><dd><a href="{% url 'market:detail' target.id %}">{{ target.title }}</a></dd></div>
+            <div><dt>价格</dt><dd>¥{{ target.price|money }}</dd></div>
+            <div><dt>卖家</dt><dd>{{ target.seller.name }}</dd></div>
+            <div><dt>状态</dt><dd><span class="badge {{ target.status|badge_class }}">{{ target.status|status_label }}</span></dd></div>
+          </dl>
+        {% else %}
+          <dl class="description-list">
+            <div><dt>订单</dt><dd><a href="{% url 'market:order_detail' target.id %}">#{{ target.id }} {{ target.product.title }}</a></dd></div>
+            <div><dt>买家</dt><dd>{{ target.buyer.name }}（#{{ target.buyer_id }}）</dd></div>
+            <div><dt>卖家</dt><dd>{{ target.seller.name }}（#{{ target.seller_id }}）</dd></div>
+            <div><dt>金额</dt><dd>¥{{ target.amount|money }}</dd></div>
+            <div><dt>状态</dt><dd><span class="badge {{ target.status|badge_class }}">{{ target.status|status_label }}</span></dd></div>
+          </dl>
+        {% endif %}
+      {% else %}
+        <div class="empty-state compact">被举报对象已不存在</div>
+      {% endif %}
+    </section>
+
+    <section class="card card-body">
+      <h2>处置操作</h2>
+      {% if report.status == 'resolved' or report.status == 'rejected' %}
+        <p class="text-muted">该举报已处理完毕。</p>
+      {% else %}
+        <form method="post" action="{% url 'moderation:report_action' report.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="reason">处理说明（除受理外必填）</label>
+            <textarea id="reason" name="reason" rows="3" maxlength="500"
+                      placeholder="说明核实情况与处置依据"></textarea>
+          </div>
+          {% if report.target_type == 'order' and target %}
+            <div class="form-group">
+              <label for="target_user_id">封禁对象（仅封禁时需要）</label>
+              <select id="target_user_id" name="target_user_id">
+                <option value="">请选择订单参与方</option>
+                <option value="{{ target.buyer_id }}">买家：{{ target.buyer.name }}</option>
+                <option value="{{ target.seller_id }}">卖家：{{ target.seller.name }}</option>
+              </select>
+            </div>
+          {% endif %}
+          <div class="form-actions">
+            <button class="btn btn-ghost" type="submit" name="action" value="accept">受理核查</button>
+            <button class="btn btn-secondary" type="submit" name="action" value="reject">举报不成立</button>
+            <button class="btn btn-danger" type="submit" name="action" value="remove">下架违规内容</button>
+            <button class="btn btn-danger" type="submit" name="action" value="ban">封禁相关账号</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-sidebar">
+    <section class="card card-body">
+      <h2>处置记录</h2>
+      {% for action in actions %}
+        <div class="record-link">
+          <div>
+            <strong>{{ action.action }}</strong>
+            <p class="text-muted">{{ action.reason|default:"无说明" }}</p>
+          </div>
+          <small>{{ action.created_at|date:"m-d H:i" }}</small>
+        </div>
+      {% empty %}
+        <p class="text-muted">暂无处置记录</p>
+      {% endfor %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

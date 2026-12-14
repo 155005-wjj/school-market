@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}失物招领 · 校园拾光{% endblock %}
+{% block content %}
+<section class="section-header">
+  <div>
+    <span class="eyebrow">LOST &amp; FOUND</span>
+    <h1>失物招领</h1>
+    <p class="text-muted">按类别、校区与时间筛选，或直接搜索物品特征。</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'lostfound:create' %}">发布信息</a>
+</section>
+
+<form class="filter-bar" method="get" action="{% url 'lostfound:list' %}">
+  <div class="form-group">
+    <label for="kind">信息类型</label>
+    <select id="kind" name="kind">
+      <option value="">全部类型</option>
+      <option value="lost" {% if filters.kind == 'lost' %}selected{% endif %}>丢失物品</option>
+      <option value="found" {% if filters.kind == 'found' %}selected{% endif %}>拾取物品</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="category">类别</label>
+    <select id="category" name="category">
+      <option value="">全部类别</option>
+      {% for category in ITEM_CATEGORIES %}
+        <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="campus">校区</label>
+    <select id="campus" name="campus">
+      <option value="">全部校区</option>
+      {% for campus in CAMPUSES %}
+        <option value="{{ campus }}" {% if filters.campus == campus %}selected{% endif %}>{{ campus }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="keyword">关键字</label>
+    <input id="keyword" name="keyword" value="{{ filters.keyword }}" maxlength="80" placeholder="名称、品牌或特征">
+  </div>
+  <div class="form-group">
+    <label for="date_from">发生起期</label>
+    <input id="date_from" type="date" name="date_from" value="{{ filters.date_from }}">
+  </div>
+  <div class="form-group">
+    <label for="date_to">发生止期</label>
+    <input id="date_to" type="date" name="date_to" value="{{ filters.date_to }}">
+  </div>
+  <div class="form-group">
+    <label for="sort">排序</label>
+    <select id="sort" name="sort">
+      <option value="latest" {% if filters.sort == 'latest' %}selected{% endif %}>最新发布</option>
+      <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>最早发布</option>
+      <option value="event" {% if filters.sort == 'event' %}selected{% endif %}>按发生时间</option>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">筛选</button>
+    <a class="btn btn-ghost" href="{% url 'lostfound:list' %}">重置</a>
+  </div>
+</form>
+
+<p class="result-count">共找到 {{ total }} 条公开信息</p>
+{% if items %}
+  <div class="grid grid-3">
+    {% for item in items %}
+      <a class="card card-link item-card" href="{% url 'lostfound:detail' item.id %}">
+        {% with image=item.images.first %}
+          {% if image %}
+            <img class="card-image" src="{{ image.image.url }}" alt="{{ item.title }}">
+          {% else %}
+            <div class="card-image image-placeholder">{{ item.category }}</div>
+          {% endif %}
+        {% endwith %}
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="badge {% if item.kind == 'found' %}badge-success{% else %}badge-warning{% endif %}">{{ item.get_kind_display }}</span>
+            <span>{{ item.category }}</span>
+            <span class="badge {{ item.status|badge_class }}">{{ item.status|status_label }}</span>
+          </div>
+          <h3 class="card-title">{{ item.title }}</h3>
+          <p class="card-description">{{ item.description }}</p>
+          <div class="card-footer">
+            <span>{{ item.campus }} · {{ item.location_detail }}</span>
+            <span>{{ item.event_time|date:"m-d H:i" }}</span>
+          </div>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">没有符合条件的信息，尝试减少筛选条件。</div>
+{% endif %}
+{% endblock %}

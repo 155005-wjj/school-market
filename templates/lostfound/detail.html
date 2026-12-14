@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}{{ item.title }} · 失物招领{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'lostfound:list' %}">返回失物招领</a>
+
+{% if item.review_status != 'approved' %}
+  <div class="alert alert-warning">该信息正在审核或被驳回，目前仅发布人与管理员可见。
+    {% if item.review_reason %}审核意见：{{ item.review_reason }}{% endif %}
+  </div>
+{% endif %}
+
+<section class="detail-heading">
+  <div>
+    <div class="card-meta">
+      <span class="badge {% if item.kind == 'found' %}badge-success{% else %}badge-warning{% endif %}">{{ item.get_kind_display }}</span>
+      <span class="badge {{ item.status|badge_class }}">{{ item.status|status_label }}</span>
+      <span class="badge {{ item.review_status|badge_class }}">{{ item.review_status|status_label }}</span>
+      <span>{{ item.category }}</span>
+    </div>
+    <h1>{{ item.title }}</h1>
+    <p class="text-muted">{{ item.campus }} · {{ item.building }} {{ item.floor }} · {{ item.location_detail }}</p>
+  </div>
+  {% if user.is_authenticated and user.id == item.owner_id %}
+    <div class="quick-actions">
+      {% if item.status != 'claimed' and item.status != 'found' %}
+        <a class="btn btn-ghost" href="{% url 'lostfound:edit' item.id %}">编辑信息</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card">
+      {% if item.images.all %}
+        <div class="gallery">
+          <img id="gallery-main" class="gallery-main" src="{{ item.images.first.image.url }}" alt="{{ item.title }}">
+          <div class="gallery-thumbs">
+            {% for image in item.images.all %}
+              <button class="gallery-thumb{% if forloop.first %} is-active{% endif %}" type="button"
+                      data-gallery-image="{{ image.image.url }}">
+                <img src="{{ image.image.url }}" alt="{{ item.title }} 图片 {{ forloop.counter }}">
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="gallery"><div class="gallery-main image-placeholder">{{ item.category }}</div></div>
+      {% endif %}
+    </section>
+
+    <section class="card card-body">
+      <h2>物品信息</h2>
+      <dl class="description-list">
+        <div><dt>信息类型</dt><dd>{{ item.get_kind_display }}</dd></div>
+        <div><dt>发生时间</dt><dd>{{ item.event_time|date:"Y-m-d H:i" }}</dd></div>
+        <div><dt>地点</dt><dd>{{ item.campus }} {{ item.building }} {{ item.floor }} {{ item.location_detail }}</dd></div>
+        <div><dt>品牌型号</dt><dd>{{ item.brand_model|default:"未填写" }}</dd></div>
+        <div><dt>颜色</dt><dd>{{ item.color|default:"未填写" }}</dd></div>
+        {% if item.storage_location %}<div><dt>暂存位置</dt><dd>{{ item.storage_location }}</dd></div>{% endif %}
+        <div><dt>特征描述</dt><dd class="pre-wrap">{{ item.description }}</dd></div>
+      </dl>
+    </section>
+
+    {% if similar %}
+      <section class="card card-body">
+        <h2>可能匹配的拾取信息</h2>
+        <div class="match-list">
+          {% for match in similar %}
+            <a class="match-card" href="{% url 'lostfound:detail' match.item.id %}">
+              <div>
+                <strong>{{ match.item.title }}</strong>
+                <p>{{ match.item.campus }} · {{ match.item.location_detail }} · {{ match.item.get_category_display }}</p>
+              </div>
+              <span class="match-score">相似度 {{ match.percent }}%</span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if claims %}
+      <section class="card card-body">
+        <h2>{% if user.id == item.owner_id or user.is_admin %}认领申请{% else %}我的申请{% endif %}</h2>
+        <div class="claim-list">
+          {% for claim in claims %}
+            <div class="card card-body review-card">
+              <div class="section-header">
+                <div>
+                  <strong>{{ claim.applicant.name }}</strong>
+                  <span class="text-muted"> · {{ claim.created_at|date:"Y-m-d H:i" }}</span>
+                  <span class="badge {{ claim.status|badge_class }}">{{ claim.get_status_display }}</span>
+                </div>
+              </div>
+              <p class="pre-wrap">{{ claim.evidence }}</p>
+              {% if claim.status == 'approved' and can_view_contact %}
+                <p class="text-muted">交接安排：{{ claim.handover_note }}（{{ claim.handover_at|date:"Y-m-d H:i" }}）</p>
+              {% endif %}
+              {% if claim.status == 'pending' and user.id == item.owner_id %}
+                <form class="review-form" method="post" action="{% url 'lostfound:claim_review' claim.id %}">
+                  {% csrf_token %}
+                  <div class="form-group">
+                    <label for="handover-note-{{ claim.id }}">交接时间与地点（通过时必填）</label>
+                    <input id="handover-note-{{ claim.id }}" name="handover_note" maxlength="500"
+                           placeholder="例如：12 月 15 日 18 点，图书馆北门值班室">
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn btn-primary btn-small" type="submit" name="decision" value="approve">通过认领</button>
+                    <button class="btn btn-ghost btn-small" type="submit" name="decision" value="reject">拒绝申请</button>
+                  </div>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="card card-body">
+      <h2>状态记录</h2>
+      <div class="timeline">
+        {% for event in item.events.all %}
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div>
+              {% if event.claim_id and not can_view_contact %}
+                <p class="text-muted">认领交接详情仅相关人员可见</p>
+                <small>{{ event.created_at|date:"Y-m-d H:i" }}</small>
+              {% else %}
+                <p>{{ event.note|default:"状态更新" }}</p>
+                <small>{{ event.operator.name }} · {{ event.from_status|default:"新建" }} → {{ event.to_status|status_label }} · {{ event.created_at|date:"Y-m-d H:i" }}</small>
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted">暂无状态记录</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="detail-sidebar">
+    <section class="card card-body">
+      <h2>联系方式</h2>
+      <dl class="side-list">
+        <div><dt>联系人</dt><dd>{{ item.contact_name }}</dd></div>
+        <div><dt>联系电话</dt><dd>{% if can_view_contact %}{{ item.contact }}{% else %}{{ item.contact|mask_phone }}{% endif %}</dd></div>
+        <div><dt>发布人</dt><dd>{{ item.owner.name }}</dd></div>
+        <div><dt>发布时间</dt><dd>{{ item.created_at|date:"Y-m-d H:i" }}</dd></div>
+      </dl>
+      {% if not can_view_contact %}
+        <p class="text-muted">完整联系方式仅发布人、管理员和获批认领人可见。</p>
+      {% endif %}
+
+      {% if can_claim %}
+        <hr>
+        <h3>申请认领</h3>
+        <form method="post" action="{% url 'lostfound:claim' item.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="evidence">归属佐证</label>
+            <textarea id="evidence" name="evidence" rows="4" maxlength="500" required
+                      placeholder="请描述只有物主知道的特征、内容物或购买凭证"></textarea>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">提交认领申请</button>
+        </form>
+      {% elif pending_claim and user.is_authenticated and pending_claim.applicant_id == user.id %}
+        <p class="badge badge-warning">你的认领申请正在等待发布人审批</p>
+      {% elif user.is_authenticated and user.id == item.owner_id and item.status == 'waiting' %}
+        <p class="text-muted">暂未收到认领申请。</p>
+      {% endif %}
+    </section>
+
+    {% if user.is_authenticated and user.id == item.owner_id %}
+      <section class="card card-body">
+        <h2>管理信息</h2>
+        <form method="post" action="{% url 'lostfound:status' item.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="status-note">状态备注</label>
+            <input id="status-note" name="note" maxlength="300" placeholder="选填，将写入状态记录">
+          </div>
+          <div class="button-stack">
+            <button class="btn btn-secondary" type="submit" name="action" value="found">确认已找回</button>
+            <button class="btn btn-ghost" type="submit" name="action" value="close">关闭信息</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="card card-body">
+      <h2>安全提示</h2>
+      <p class="text-muted">认领与交接请在校内公共区域进行，平台不会索取密码或验证码。遇到索要费用、脱离平台交易等情况请及时举报。</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

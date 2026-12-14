@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}二手集市 · 校园拾光{% endblock %}
+{% block content %}
+<section class="section-header">
+  <div>
+    <span class="eyebrow">SECOND-HAND MARKET</span>
+    <h1>二手集市</h1>
+    <p class="text-muted">校内闲置流转，请当面验货并确认交接。</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'market:create' %}">发布商品</a>
+</section>
+
+<form class="filter-bar" method="get" action="{% url 'market:list' %}">
+  <div class="form-group">
+    <label for="category">类别</label>
+    <select id="category" name="category">
+      <option value="">全部类别</option>
+      {% for category in PRODUCT_CATEGORIES %}
+        <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="campus">校区</label>
+    <select id="campus" name="campus">
+      <option value="">全部校区</option>
+      {% for campus in CAMPUSES %}
+        <option value="{{ campus }}" {% if filters.campus == campus %}selected{% endif %}>{{ campus }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="condition">成色</label>
+    <select id="condition" name="condition">
+      <option value="">全部成色</option>
+      {% for condition in CONDITIONS %}
+        <option value="{{ condition }}" {% if filters.condition == condition %}selected{% endif %}>{{ condition }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="keyword">关键字</label>
+    <input id="keyword" name="keyword" value="{{ filters.keyword }}" maxlength="80" placeholder="标题或描述">
+  </div>
+  <div class="form-group">
+    <label for="min_price">最低价</label>
+    <input id="min_price" type="number" step="0.01" min="0" name="min_price" value="{{ filters.min_price }}">
+  </div>
+  <div class="form-group">
+    <label for="max_price">最高价</label>
+    <input id="max_price" type="number" step="0.01" min="0" name="max_price" value="{{ filters.max_price }}">
+  </div>
+  <div class="form-group">
+    <label for="date_from">发布起期</label>
+    <input id="date_from" type="date" name="date_from" value="{{ filters.date_from }}">
+  </div>
+  <div class="form-group">
+    <label for="date_to">发布止期</label>
+    <input id="date_to" type="date" name="date_to" value="{{ filters.date_to }}">
+  </div>
+  <div class="form-group">
+    <label for="sort">排序</label>
+    <select id="sort" name="sort">
+      <option value="latest" {% if filters.sort == 'latest' %}selected{% endif %}>最新发布</option>
+      <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>最早发布</option>
+      <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+      <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>价格从高到低</option>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">筛选</button>
+    <a class="btn btn-ghost" href="{% url 'market:list' %}">重置</a>
+  </div>
+</form>
+
+<p class="result-count">共找到 {{ total }} 件在售商品</p>
+{% if products %}
+  <div class="grid grid-3">
+    {% for product in products %}
+      <a class="card card-link product-card" href="{% url 'market:detail' product.id %}">
+        {% with image=product.images.first %}
+          {% if image %}
+            <img class="card-image" src="{{ image.image.url }}" alt="{{ product.title }}">
+          {% else %}
+            <div class="card-image image-placeholder">{{ product.category }}</div>
+          {% endif %}
+        {% endwith %}
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="badge">{{ product.category }}</span>
+            <span>{{ product.condition }}</span>
+            <span class="status-dot {% if product.seller.last_seen %}online{% endif %}">在线</span>
+          </div>
+          <h3 class="card-title">{{ product.title }}</h3>
+          <p class="card-description">{{ product.description }}</p>
+          <div class="card-footer">
+            <span class="price">¥{{ product.price|money }} <del>¥{{ product.original_price|money }}</del></span>
+            <span>{{ product.campus }} · {{ product.seller.name }}</span>
+          </div>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">没有符合条件的商品，尝试调整价格或类别。</div>
+{% endif %}
+{% endblock %}

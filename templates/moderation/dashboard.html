@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}数据看板 · 管理后台{% endblock %}
+{% block content %}
+<section class="section-header">
+  <div><span class="eyebrow">ADMIN CONSOLE</span><h1>数据看板</h1></div>
+  <div class="quick-actions">
+    <a class="btn btn-ghost btn-small" href="{% url 'moderation:review' %}">发布审核 {{ stats.pending_reviews }}</a>
+    <a class="btn btn-ghost btn-small" href="{% url 'moderation:reports' %}">举报处理 {{ stats.pending_reports }}</a>
+  </div>
+</section>
+
+<nav class="tabs admin-tabs" aria-label="管理后台导航">
+  <a href="{% url 'moderation:dashboard' %}">数据看板</a>
+  <a href="{% url 'moderation:review' %}">发布审核</a>
+  <a href="{% url 'moderation:reports' %}">举报处置</a>
+  <a href="{% url 'moderation:users' %}">用户管理</a>
+  <a href="{% url 'moderation:orders' %}">订单管理</a>
+</nav>
+
+<form class="filter-bar compact-filter" method="get" action="{% url 'moderation:dashboard' %}">
+  <div class="form-group">
+    <label for="campus">校区</label>
+    <select id="campus" name="campus">
+      <option value="">全部校区</option>
+      {% for campus in CAMPUSES %}
+        <option value="{{ campus }}" {% if filters.campus == campus %}selected{% endif %}>{{ campus }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="category">类别</label>
+    <select id="category" name="category">
+      <option value="">全部类别</option>
+      {% for category in ITEM_CATEGORIES %}
+        <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">应用筛选</button>
+    <a class="btn btn-ghost" href="{% url 'moderation:dashboard' %}">重置</a>
+  </div>
+</form>
+
+<section class="grid grid-4 stats-grid">
+  <div class="stat-card"><div class="stat-value">{{ stats.items }}</div><div class="stat-label">招领信息 · 丢失 {{ stats.lost }} / 拾取 {{ stats.found }}</div></div>
+  <div class="stat-card"><div class="stat-value">{{ stats.claimed }}</div><div class="stat-label">已认领 · 认领率 {{ stats.claim_rate }}%</div></div>
+  <div class="stat-card"><div class="stat-value">{{ stats.on_sale }}</div><div class="stat-label">在售商品 · 累计 {{ stats.products }}</div></div>
+  <div class="stat-card"><div class="stat-value">¥{{ stats.revenue|money }}</div><div class="stat-label">成交额 · 订单 {{ stats.completed_orders }}</div></div>
+</section>
+
+<section class="grid grid-2 section">
+  <div class="card card-body">
+    <h2>近 7 日发布趋势</h2>
+    <div class="chart-grid">
+      {% for row in trend %}
+        <div class="chart-column">
+          <div class="chart-bars">
+            <div class="chart-bar bar-lost" style="height: {{ row.item_height }}%" title="招领 {{ row.items }}"></div>
+            <div class="chart-bar bar-product" style="height: {{ row.product_height }}%" title="商品 {{ row.products }}"></div>
+          </div>
+          <span class="chart-label">{{ row.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="chart-legend"><span class="legend-lost">招领信息</span><span class="legend-product">商品</span></div>
+  </div>
+  <div class="card card-body">
+    <h2>近 7 日成交趋势</h2>
+    <div class="chart-grid">
+      {% for row in trend %}
+        <div class="chart-column">
+          <div class="chart-bars"><div class="chart-bar bar-order" style="height: {{ row.order_height }}%" title="成交 {{ row.orders }}"></div></div>
+          <span class="chart-label">{{ row.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="chart-legend"><span class="legend-found">成交订单</span></div>
+    <div class="metric-bars">
+      <div class="bar-row"><span>用户</span><div class="bar-track"><div class="bar-fill" style="width: 100%"></div></div><strong>{{ stats.users }}</strong></div>
+      <div class="bar-row"><span>已成交</span><div class="bar-track"><div class="bar-fill" style="width: {{ stats.claim_rate }}%"></div></div><strong>{{ stats.claimed }}</strong></div>
+    </div>
+  </div>
+</section>
+
+<section class="grid grid-2 section">
+  <div class="card card-body">
+    <h2>类别找回表现</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>类别</th><th>丢失</th><th>拾取</th><th>认领</th><th>认领率</th></tr></thead>
+        <tbody>
+        {% for row in recovery_stats %}
+          <tr><td>{{ row.category }}</td><td>{{ row.lost }}</td><td>{{ row.found }}</td><td>{{ row.claimed }}</td><td>{{ row.rate }}%</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card card-body">
+    <h2>类别成交表现</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>类别</th><th>发布</th><th>成交</th><th>成交率</th><th>成交额</th></tr></thead>
+        <tbody>
+        {% for row in sales_stats %}
+          <tr><td>{{ row.category }}</td><td>{{ row.published }}</td><td>{{ row.sold }}</td><td>{{ row.rate }}%</td><td>¥{{ row.amount|money }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

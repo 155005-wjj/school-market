@@ -1,0 +1,63 @@
+{% load static campus_extras %}<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}校园失物招领与二手交易平台{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+<header class="topbar">
+  <div class="container nav">
+    <a class="nav-brand" href="{% url 'core:home' %}">
+      <span class="brand-mark">拾</span>
+      <span>校园拾光</span>
+    </a>
+    <button class="mobile-menu" type="button" aria-expanded="false" aria-label="展开导航">菜单</button>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="{% url 'lostfound:list' %}">失物招领</a>
+      <a href="{% url 'market:list' %}">二手集市</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'market:orders' %}">我的订单</a>
+        <a href="{% url 'accounts:profile' %}">个人中心{% if unread_count %}（{{ unread_count }}）{% endif %}</a>
+        {% if user.is_admin %}<a href="{% url 'moderation:dashboard' %}">管理后台</a>{% endif %}
+      {% endif %}
+    </nav>
+    <div class="nav-user">
+      {% if user.is_authenticated %}
+        <span class="user-name">{{ user.name }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn-small" type="submit">退出</button>
+        </form>
+      {% else %}
+        <a class="btn btn-ghost btn-small" href="{% url 'accounts:login' %}">登录</a>
+        <a class="btn btn-primary btn-small" href="{% url 'accounts:register' %}">注册</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="container main-content">
+  {% if messages %}
+    <div class="alerts">
+      {% for message in messages %}
+        <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-error{% else %}alert-warning{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <strong>校园拾光</strong>
+    <span>失物招领 · 二手交易 · 校园互助</span>
+    <span>仅限校内线下交易，请当面核验</span>
+  </div>
+</footer>
+<script src="{% static 'app.js' %}"></script>
+</body>
+</html>

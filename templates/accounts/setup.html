@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}初始化管理员 · 校园拾光{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="card form-card auth-card">
+    <span class="eyebrow">FIRST RUN</span>
+    <h1>初始化管理员</h1>
+    <p class="text-muted">该页面仅在平台尚无管理员时开放，创建完成后自动关闭。</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+        {% include "partials/form_fields.html" %}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">创建管理员并进入后台</button>
+    </form>
+  </section>
+  <aside class="auth-aside">
+    <span class="eyebrow">ADMIN SETUP</span>
+    <h2>没有默认管理员密码</h2>
+    <p>管理员账号由首次部署者设置，避免公开默认口令。请妥善保管密码，并仅为实际负责人创建管理员。</p>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}登录 · 校园拾光{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="card form-card auth-card">
+    <span class="eyebrow">WELCOME BACK</span>
+    <h1>登录校园拾光</h1>
+    <p class="text-muted">使用你的学号和密码继续</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+        {% include "partials/form_fields.html" %}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">登录</button>
+    </form>
+    <p class="form-foot">还没有账号？<a href="{% url 'accounts:register' %}">立即注册</a></p>
+  </section>
+  <aside class="auth-aside">
+    <span class="eyebrow">CAMPUS TOGETHER</span>
+    <h2>一个账号，连接两条校园链路</h2>
+    <p>找回遗失物品，也让闲置物品找到新主人。所有认领和交易都保留状态记录。</p>
+  </aside>
+</div>
+{% endblock %}

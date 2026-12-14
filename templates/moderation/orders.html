@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}订单管理 · 管理后台{% endblock %}
+{% block content %}
+<section class="section-header">
+  <div><span class="eyebrow">ORDER CONTROL</span><h1>订单管理</h1></div>
+</section>
+<nav class="tabs admin-tabs" aria-label="管理后台导航">
+  <a href="{% url 'moderation:dashboard' %}">数据看板</a>
+  <a href="{% url 'moderation:review' %}">发布审核</a>
+  <a href="{% url 'moderation:reports' %}">举报处置</a>
+  <a href="{% url 'moderation:users' %}">用户管理</a>
+  <a href="{% url 'moderation:orders' %}">订单管理</a>
+</nav>
+
+{% if orders %}
+  <div class="card card-body table-wrap">
+    <table>
+      <thead><tr><th>订单</th><th>商品</th><th>买家</th><th>卖家</th><th>金额</th><th>状态</th><th>下单时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for order in orders %}
+        <tr>
+          <td><a href="{% url 'market:order_detail' order.id %}">#{{ order.id }}</a></td>
+          <td>{{ order.product.title }}</td>
+          <td>{{ order.buyer.name }}</td>
+          <td>{{ order.seller.name }}</td>
+          <td>¥{{ order.amount|money }}</td>
+          <td><span class="badge {{ order.status|badge_class }}">{{ order.status|status_label }}</span></td>
+          <td>{{ order.created_at|date:"m-d H:i" }}</td>
+          <td>
+            {% if order.status == 'completed' %}
+              <form class="filter-actions" method="post" action="{% url 'market:order_action' order.id %}">
+                {% csrf_token %}
+                <input name="note" maxlength="500" required placeholder="退款原因" aria-label="退款原因">
+                <button class="btn btn-danger btn-small" type="submit" name="action" value="refund">退款</button>
+              </form>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">暂无订单。</div>
+{% endif %}
+{% endblock %}

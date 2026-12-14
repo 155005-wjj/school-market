@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}{{ product.title }} · 二手集市{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'market:list' %}">返回二手集市</a>
+
+{% if product.review_status != 'approved' %}
+  <div class="alert alert-warning">该商品正在等待平台审核，目前仅卖家与管理员可见。
+    {% if product.review_reason %}审核意见：{{ product.review_reason }}{% endif %}
+  </div>
+{% endif %}
+
+<section class="detail-heading">
+  <div>
+    <div class="card-meta">
+      <span class="badge">{{ product.category }}</span>
+      <span class="badge {{ product.status|badge_class }}">{{ product.status|status_label }}</span>
+      <span class="badge {{ product.review_status|badge_class }}">{{ product.review_status|status_label }}</span>
+      <span>{{ product.condition }}</span>
+    </div>
+    <h1>{{ product.title }}</h1>
+    <p class="text-muted">{{ product.campus }} · {{ product.location }} · {{ product.trade_method }}</p>
+  </div>
+  {% if is_seller %}
+    <div class="quick-actions">
+      {% if product.status != 'sold' %}<a class="btn btn-ghost" href="{% url 'market:edit' product.id %}">编辑商品</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card">
+      {% if product.images.all %}
+        <div class="gallery">
+          <img id="gallery-main" class="gallery-main" src="{{ product.images.first.image.url }}" alt="{{ product.title }}">
+          <div class="gallery-thumbs">
+            {% for image in product.images.all %}
+              <button class="gallery-thumb{% if forloop.first %} is-active{% endif %}" type="button"
+                      data-gallery-image="{{ image.image.url }}">
+                <img src="{{ image.image.url }}" alt="{{ product.title }} 图片 {{ forloop.counter }}">
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="gallery"><div class="gallery-main image-placeholder">{{ product.category }}</div></div>
+      {% endif %}
+    </section>
+
+    <section class="card card-body">
+      <h2>商品详情</h2>
+      <dl class="description-list">
+        <div><dt>售价</dt><dd class="price">¥{{ product.price|money }} <del>原价 ¥{{ product.original_price|money }}</del></dd></div>
+        <div><dt>成色</dt><dd>{{ product.condition }}</dd></div>
+        <div><dt>交易方式</dt><dd>{{ product.trade_method }}</dd></div>
+        <div><dt>交易地点</dt><dd>{{ product.campus }} · {{ product.location }}</dd></div>
+        <div><dt>商品描述</dt><dd class="pre-wrap">{{ product.description }}</dd></div>
+        <div><dt>发布时间</dt><dd>{{ product.created_at|date:"Y-m-d H:i" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="card card-body">
+      <h2>站内沟通</h2>
+      {% if conversation %}
+        <div class="message-list">
+          {% for message in conversation %}
+            <div class="message {% if message.sender_id == user.id %}message-own{% endif %}">
+              <div class="message-meta">
+                <strong>{{ message.sender.name }}</strong>
+                {% if message.is_price_inquiry %}<span class="badge badge-warning">询价</span>{% endif %}
+                <span>{{ message.created_at|date:"m-d H:i" }}</span>
+              </div>
+              <p class="pre-wrap">{{ message.content }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% elif user.is_authenticated and is_seller %}
+        <p class="text-muted">还没有买家留言。</p>
+      {% elif user.is_authenticated %}
+        <p class="text-muted">你与该卖家还没有沟通记录，可以发送第一条留言。</p>
+      {% else %}
+        <p class="text-muted"><a href="{% url 'accounts:login' %}">登录</a>后可查看与卖家的沟通记录。</p>
+      {% endif %}
+
+      {% if can_message %}
+        <form class="chat-form" method="post" action="{% url 'market:message' product.id %}">
+          {% csrf_token %}
+          {% if is_seller %}
+            <div class="form-group">
+              <label for="recipient_id">回复对象</label>
+              <select id="recipient_id" name="recipient_id" required>
+                <option value="">请选择沟通对象</option>
+                {% for participant in participants %}
+                  <option value="{{ participant.id }}">{{ participant.name }}（{{ participant.username|mask_student }}）</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+          <div class="form-group">
+            <label for="content">{% if is_seller %}回复留言{% else %}给卖家留言{% endif %}</label>
+            <textarea id="content" name="content" rows="3" maxlength="500" required
+                      placeholder="请描述成色核验、配件或交易时间"></textarea>
+          </div>
+          {% if not is_seller %}
+            <label class="check-label"><input type="checkbox" name="is_price_inquiry" value="1"> 这是一条询价留言</label>
+          {% endif %}
+          <button class="btn btn-primary" type="submit">发送留言</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-sidebar">
+    <section class="card card-body purchase-card">
+      <span class="eyebrow">PRICE</span>
+      <div class="price price-large">¥{{ product.price|money }}</div>
+      <del>原价 ¥{{ product.original_price|money }}</del>
+      <p class="text-muted">{{ product.condition }} · {{ product.trade_method }}</p>
+
+      {% if user.is_authenticated and user.id == product.seller_id %}
+        <p class="badge">这是你发布的商品</p>
+        {% if product.status == 'on_sale' %}
+          <form method="post" action="{% url 'market:status' product.id %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-block" type="submit" name="action" value="off">下架商品</button>
+          </form>
+        {% elif product.status == 'off_shelf' %}
+          <form method="post" action="{% url 'market:status' product.id %}">
+            {% csrf_token %}
+            <button class="btn btn-secondary btn-block" type="submit" name="action" value="on">重新上架</button>
+          </form>
+        {% endif %}
+      {% elif can_order %}
+        <form method="post" action="{% url 'market:order_create' product.id %}">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-block" type="submit">立即下单</button>
+        </form>
+        <p class="text-muted">下单后由卖家确认，成交前双方各确认一次交接。</p>
+      {% elif active_order %}
+        <p class="badge badge-warning">该商品已有进行中的订单</p>
+        {% if my_order %}
+          <a class="btn btn-secondary btn-block" href="{% url 'market:order_detail' my_order.id %}">查看我的订单</a>
+        {% endif %}
+      {% elif product.status == 'sold' %}
+        <p class="badge">该商品已成交</p>
+      {% elif not user.is_authenticated %}
+        <a class="btn btn-primary btn-block" href="{% url 'accounts:login' %}">登录后下单</a>
+      {% else %}
+        <p class="badge badge-warning">当前不可下单</p>
+      {% endif %}
+
+      {% if user.is_authenticated and user.id != product.seller_id %}
+        <a class="btn btn-ghost btn-block" href="{% url 'moderation:report_new' 'product' product.id %}">举报此商品</a>
+      {% endif %}
+    </section>
+
+    <section class="card card-body">
+      <h2>卖家信息</h2>
+      <dl class="side-list">
+        <div><dt>昵称</dt><dd>{{ product.seller.name }}</dd></div>
+        <div><dt>学号</dt><dd>{{ product.seller.username|mask_student }}</dd></div>
+        <div><dt>校区</dt><dd>{{ product.campus }}</dd></div>
+        <div><dt>在线状态</dt>
+          <dd><span class="status-dot {% if product.seller.last_seen %}online{% endif %}">{% if product.seller.last_seen %}最近活跃{% else %}离线{% endif %}</span></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card card-body">
+      <h2>交易提示</h2>
+      <p class="text-muted">建议在校内公共区域当面验货，确认物品无误后再完成交接确认。平台不提供线上支付和担保。</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

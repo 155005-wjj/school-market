@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}提交举报 · 校园拾光{% endblock %}
+{% block content %}
+<a class="back-link" href="{% if target_type == 'item' %}{% url 'lostfound:detail' target_id %}{% elif target_type == 'product' %}{% url 'market:detail' target_id %}{% else %}{% url 'market:order_detail' target_id %}{% endif %}">返回详情</a>
+<section class="card form-card">
+  <span class="eyebrow">REPORT</span>
+  <h1>提交举报</h1>
+  <p class="text-muted">请如实说明问题，平台会核实并保留处置记录。</p>
+
+  <div class="card card-body">
+    <h2>被举报对象</h2>
+    {% if target_type == 'item' %}
+      <p><a href="{% url 'lostfound:detail' target.id %}">{{ target.title }}</a> · 发布人 {{ target.owner.name }}</p>
+    {% elif target_type == 'product' %}
+      <p><a href="{% url 'market:detail' target.id %}">{{ target.title }}</a> · 卖家 {{ target.seller.name }}</p>
+    {% else %}
+      <p>订单 #{{ target.id }} · {{ target.product.title }} · 买家 {{ target.buyer.name }} / 卖家 {{ target.seller.name }}</p>
+    {% endif %}
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="report_type">举报类型</label>
+      <select id="report_type" name="report_type" required>
+        <option value="">请选择</option>
+        {% for option in report_types %}
+          <option value="{{ option }}" {% if form_data.report_type == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="description">举报说明</label>
+      <textarea id="description" name="description" rows="5" minlength="10" maxlength="500" required
+                placeholder="请描述具体问题、时间与相关证据">{{ form_data.description|default:"" }}</textarea>
+      <small>至少 10 个字符，请勿填写无关个人隐私。</small>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-danger" type="submit">提交举报</button>
+      <a class="btn btn-ghost" href="{% url 'core:home' %}">取消</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}首页 · 校园失物招领与二手交易平台{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-grid">
+    <div class="hero-content">
+      <span class="eyebrow">校园互助服务一体化平台</span>
+      <h1>让每一次遗失<br>都有清晰的回响</h1>
+      <p>失物登记、智能匹配、认领审批；闲置发布、站内沟通、双方确认成交。每一步都留痕，每一次交接都安心。</p>
+      <div class="quick-actions">
+        <a class="btn btn-primary" href="{% url 'lostfound:create' %}">发布失物信息</a>
+        <a class="btn btn-secondary" href="{% url 'market:create' %}">出售闲置物品</a>
+      </div>
+      <div class="hero-notes">
+        <span>分类筛选</span>
+        <span>相似匹配</span>
+        <span>状态可追溯</span>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="visual-orbit"><span>{{ stats.items }}</span><small>条招领信息</small></div>
+      <div class="visual-card visual-card-main">
+        <div class="visual-icon">失</div>
+        <div><strong>丢一找一认领</strong><p>智能推荐 · 凭证留痕 · 交接记录</p></div>
+      </div>
+      <div class="visual-card visual-card-float">
+        <div class="visual-icon secondary">易</div>
+        <div><strong>卖一买一成交</strong><p>站内沟通 · 订单留痕 · 双方确认</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid grid-4 stats-grid">
+  <div class="stat-card"><div class="stat-value">{{ stats.items }}</div><div class="stat-label">公开招领信息</div></div>
+  <div class="stat-card"><div class="stat-value">{{ stats.products }}</div><div class="stat-label">在售二手商品</div></div>
+  <div class="stat-card"><div class="stat-value">{{ stats.orders }}</div><div class="stat-label">已完成订单</div></div>
+  <div class="stat-card"><div class="stat-value">{{ stats.users }}</div><div class="stat-label">注册用户</div></div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <span class="eyebrow">LOST &amp; FOUND</span>
+      <h2>最新招领信息</h2>
+    </div>
+    <a class="btn btn-ghost btn-small" href="{% url 'lostfound:list' %}">查看全部</a>
+  </div>
+  {% if items %}
+    <div class="grid grid-3">
+      {% for item in items %}
+        <a class="card card-link item-card" href="{% url 'lostfound:detail' item.id %}">
+          {% with image=item.images.first %}
+            {% if image %}
+              <img class="card-image" src="{{ image.image.url }}" alt="{{ item.title }}">
+            {% else %}
+              <div class="card-image image-placeholder">{{ item.get_category_display }}</div>
+            {% endif %}
+          {% endwith %}
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="badge {% if item.kind == 'found' %}badge-success{% else %}badge-warning{% endif %}">{{ item.get_kind_display }}</span>
+              <span>{{ item.category }}</span>
+              <span class="status-dot {% if item.owner.last_seen %}online{% endif %}">{{ item.campus }}</span>
+            </div>
+            <h3 class="card-title">{{ item.title }}</h3>
+            <p class="card-description">{{ item.description }}</p>
+            <div class="card-footer">
+              <span>{{ item.location_detail }}</span>
+              <span>{{ item.created_at|date:"m-d H:i" }}</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">暂时没有公开的招领信息，<a href="{% url 'lostfound:create' %}">发布第一条</a></div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <span class="eyebrow">SECOND-HAND MARKET</span>
+      <h2>最新二手好物</h2>
+    </div>
+    <a class="btn btn-ghost btn-small" href="{% url 'market:list' %}">进入集市</a>
+  </div>
+  {% if products %}
+    <div class="grid grid-3">
+      {% for product in products %}
+        <a class="card card-link product-card" href="{% url 'market:detail' product.id %}">
+          {% with image=product.images.first %}
+            {% if image %}
+              <img class="card-image" src="{{ image.image.url }}" alt="{{ product.title }}">
+            {% else %}
+              <div class="card-image image-placeholder">{{ product.category }}</div>
+            {% endif %}
+          {% endwith %}
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="badge">{{ product.category }}</span>
+              <span>{{ product.condition }}</span>
+              <span class="status-dot {% if product.seller.last_seen %}online{% endif %}">在线</span>
+            </div>
+            <h3 class="card-title">{{ product.title }}</h3>
+            <p class="card-description">{{ product.description }}</p>
+            <div class="card-footer">
+              <span class="price">¥{{ product.price|money }} <del>¥{{ product.original_price|money }}</del></span>
+              <span>{{ product.campus }}</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">暂时没有在售商品，<a href="{% url 'market:create' %}">发布第一件</a></div>
+  {% endif %}
+</section>
+{% endblock %}

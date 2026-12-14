@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}用户管理 · 管理后台{% endblock %}
+{% block content %}
+<section class="section-header">
+  <div><span class="eyebrow">USER CONTROL</span><h1>用户管理</h1></div>
+</section>
+<nav class="tabs admin-tabs" aria-label="管理后台导航">
+  <a href="{% url 'moderation:dashboard' %}">数据看板</a>
+  <a href="{% url 'moderation:review' %}">发布审核</a>
+  <a href="{% url 'moderation:reports' %}">举报处置</a>
+  <a href="{% url 'moderation:users' %}">用户管理</a>
+  <a href="{% url 'moderation:orders' %}">订单管理</a>
+</nav>
+
+<form class="filter-bar compact-filter" method="get" action="{% url 'moderation:users' %}">
+  <div class="form-group">
+    <label for="keyword">搜索</label>
+    <input id="keyword" name="keyword" value="{{ keyword }}" maxlength="40" placeholder="学号、姓名或手机号">
+  </div>
+  <div class="form-group">
+    <label for="status">账号状态</label>
+    <select id="status" name="status">
+      <option value="">全部状态</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">筛选</button></div>
+</form>
+
+{% for item in users %}
+  <section class="card card-body user-row">
+    <div class="user-summary">
+      <strong>{{ item.name }}</strong>
+      <span class="badge {{ item.status|badge_class }}">{{ item.status|status_label }}</span>
+      {% if item.is_admin %}<span class="badge">管理员</span>{% endif %}
+      <p>学号 {{ item.username }} · {{ item.phone }} · 招领 {{ item.item_count }} 条 · 商品 {{ item.product_count }} 件</p>
+      <small>注册时间 {{ item.date_joined|date:"Y-m-d H:i" }}</small>
+    </div>
+    {% if not item.is_admin %}
+      <form class="user-actions" method="post" action="{% url 'moderation:user_status' item.id %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="reason-{{ item.id }}">处理原因</label>
+          <input id="reason-{{ item.id }}" name="reason" maxlength="500" placeholder="记录到治理日志并通知用户">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost btn-small" type="submit" name="action" value="warn">警告</button>
+          <button class="btn btn-secondary btn-small" type="submit" name="action" value="restrict">限制发布</button>
+          <button class="btn btn-danger btn-small" type="submit" name="action" value="ban">封禁</button>
+          <button class="btn btn-ghost btn-small" type="submit" name="action" value="unban">解除限制</button>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+{% empty %}
+  <div class="empty-state">没有符合条件的用户。</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}我的订单 · 校园拾光{% endblock %}
+{% block content %}
+<section class="section-header">
+  <div><span class="eyebrow">MY ORDERS</span><h1>我的订单</h1></div>
+  <a class="btn btn-ghost" href="{% url 'market:list' %}">继续逛逛</a>
+</section>
+{% if user.is_admin %}
+  <div class="alerts">
+    <div class="alert alert-warning">你是管理员。这里只显示你本人作为买家或卖家参与的订单；全部订单请到 <a href="{% url 'moderation:orders' %}">后台订单管理</a> 查看。</div>
+  </div>
+{% endif %}
+{% if orders %}
+  <div class="card card-body table-wrap">
+    <table>
+      <thead><tr><th>订单</th><th>商品</th><th>身份</th><th>对方</th><th>金额</th><th>状态</th><th>下单时间</th></tr></thead>
+      <tbody>
+      {% for order in orders %}
+        <tr>
+          <td><a href="{% url 'market:order_detail' order.id %}">#{{ order.id }}</a></td>
+          <td>{{ order.product.title }}</td>
+          <td>{% if order.buyer_id == user.id %}买家{% else %}卖家{% endif %}</td>
+          <td>{% if order.buyer_id == user.id %}{{ order.seller.name }}{% else %}{{ order.buyer.name }}{% endif %}</td>
+          <td>¥{{ order.amount|money }}</td>
+          <td><span class="badge {{ order.status|badge_class }}">{{ order.status|status_label }}</span></td>
+          <td>{{ order.created_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">还没有订单，去<a href="{% url 'market:list' %}">二手集市</a>看看。</div>
+{% endif %}
+{% endblock %}

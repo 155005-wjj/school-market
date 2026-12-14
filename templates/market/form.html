@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}编辑商品{% else %}发布商品{% endif %} · 校园拾光{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'market:list' %}">返回二手集市</a>
+<section class="card form-card wide-form">
+  <span class="eyebrow">{% if is_edit %}EDIT PRODUCT{% else %}NEW PRODUCT{% endif %}</span>
+  <h1>{% if is_edit %}编辑二手商品{% else %}发布二手商品{% endif %}</h1>
+  <p class="text-muted">发布后需管理员审核；编辑内容会重新进入审核。</p>
+
+  {% if image_error %}<div class="alert alert-error">{{ image_error }}</div>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="form-grid">
+      {% include "partials/form_fields.html" %}
+      <div class="form-group form-full">
+        <label for="images">商品图片（最多 9 张）</label>
+        <input id="images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+        <small>仅支持 JPG、PNG、WEBP，单张不超过 8 MB，服务端会校验并重新编码。</small>
+      </div>
+      {% if images %}
+        <div class="form-group form-full">
+          <label>已上传图片（勾选删除）</label>
+          <div class="image-edit-list">
+            {% for image in images %}
+              <label class="image-edit">
+                <img src="{{ image.image.url }}" alt="已上传图片">
+                <span><input type="checkbox" name="remove_images" value="{{ image.id }}"> 删除</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{% if is_edit %}保存修改{% else %}提交发布{% endif %}</button>
+      <a class="btn btn-ghost" href="{% if is_edit %}{% url 'market:detail' form.instance.id %}{% else %}{% url 'market:list' %}{% endif %}">取消</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

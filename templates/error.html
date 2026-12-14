@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · 校园拾光{% endblock %}
+{% block content %}
+<section class="empty-state error-page">
+  <div class="error-code">{{ code }}</div>
+  <h1>{{ message }}</h1>
+  <p>你可以返回首页，或继续浏览失物招领与二手集市。</p>
+  <div class="quick-actions">
+    <a class="btn btn-primary" href="{% url 'core:home' %}">返回首页</a>
+    <a class="btn btn-ghost" href="{% url 'lostfound:list' %}">失物招领</a>
+    <a class="btn btn-ghost" href="{% url 'market:list' %}">二手集市</a>
+  </div>
+</section>
+{% endblock %}

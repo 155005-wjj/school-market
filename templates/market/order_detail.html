@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}订单 #{{ order.id }} · 校园拾光{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'market:orders' %}">返回我的订单</a>
+
+<section class="detail-heading">
+  <div>
+    <div class="card-meta">
+      <span class="badge {{ order.status|badge_class }}">{{ order.status|status_label }}</span>
+      <span>¥{{ order.amount|money }}</span>
+    </div>
+    <h1>订单 #{{ order.id }}</h1>
+    <p class="text-muted">
+      <a href="{% url 'market:detail' order.product.id %}">{{ order.product.title }}</a>
+      · {{ order.created_at|date:"Y-m-d H:i" }}
+    </p>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card card-body">
+      <h2>订单信息</h2>
+      <dl class="description-list">
+        <div><dt>商品</dt><dd><a href="{% url 'market:detail' order.product.id %}">{{ order.product.title }}</a></dd></div>
+        <div><dt>成交金额</dt><dd class="price">¥{{ order.amount|money }}</dd></div>
+        <div><dt>交易地点</dt><dd>{{ order.trade_location }}</dd></div>
+        <div><dt>买家</dt><dd>{{ order.buyer.name }}</dd></div>
+        <div><dt>卖家</dt><dd>{{ order.seller.name }}</dd></div>
+        <div><dt>卖家交接确认</dt><dd>{% if order.seller_confirmed %}已确认{% else %}未确认{% endif %}</dd></div>
+        <div><dt>买家交接确认</dt><dd>{% if order.buyer_confirmed %}已确认{% else %}未确认{% endif %}</dd></div>
+        <div><dt>成交时间</dt><dd>{{ order.completed_at|date:"Y-m-d H:i"|default:"尚未成交" }}</dd></div>
+        {% if order.cancel_reason %}<div><dt>取消/退款原因</dt><dd>{{ order.cancel_reason }}</dd></div>{% endif %}
+        {% if order.responsible_party %}<div><dt>责任方</dt><dd>{{ order.responsible_party }}</dd></div>{% endif %}
+      </dl>
+      <a class="btn btn-ghost btn-small" href="{% url 'market:detail' order.product.id %}">查看商品与沟通</a>
+    </section>
+
+    <section class="card card-body">
+      <h2>状态流转</h2>
+      <div class="timeline">
+        {% for event in order.events.all %}
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div>
+              <p>{{ event.note|default:"订单状态更新" }}</p>
+              <small>{{ event.operator.name }} · {{ event.from_status|default:"新建" }} → {{ event.to_status|status_label }} · {{ event.created_at|date:"Y-m-d H:i" }}</small>
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted">暂无状态记录</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card card-body">
+      <h2>双方沟通证据</h2>
+      {% if conversation %}
+        <div class="message-list">
+          {% for message in conversation %}
+            <div class="message {% if message.sender_id == user.id %}message-own{% endif %}">
+              <div class="message-meta">
+                <strong>{{ message.sender.name }}</strong>
+                <span>{{ message.created_at|date:"m-d H:i" }}</span>
+              </div>
+              <p class="pre-wrap">{{ message.content }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted">双方尚未在商品下留言，可前往商品页沟通。</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-sidebar">
+    <section class="card card-body">
+      <h2>订单操作</h2>
+      {% if is_seller and order.status == 'pending_confirm' %}
+        <form method="post" action="{% url 'market:order_action' order.id %}">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-block" type="submit" name="action" value="accept">确认可售，进入待交易</button>
+        </form>
+      {% endif %}
+
+      {% if order.status == 'pending_trade' and not is_admin %}
+        <form method="post" action="{% url 'market:order_action' order.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="handover-note">交接备注</label>
+            <input id="handover-note" name="note" maxlength="500" placeholder="选填，例如：已在图书馆门口验机">
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" name="action" value="handover">确认交接完成</button>
+        </form>
+        <p class="text-muted">
+          你{% if is_buyer and order.buyer_confirmed %}已确认{% elif is_seller and order.seller_confirmed %}已确认{% else %}尚未确认{% endif %}，
+          等待对方确认后自动成交。
+        </p>
+      {% endif %}
+
+      {% if order.status == 'pending_confirm' or order.status == 'pending_trade' %}
+        <hr>
+        <form method="post" action="{% url 'market:order_action' order.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="cancel-reason">取消原因 *</label>
+            <input id="cancel-reason" name="note" maxlength="500" required placeholder="请说明取消原因">
+          </div>
+          <button class="btn btn-danger btn-block" type="submit" name="action" value="cancel">取消订单</button>
+        </form>
+      {% endif %}
+
+      {% if is_admin and order.status == 'completed' %}
+        <hr>
+        <form method="post" action="{% url 'market:order_action' order.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="refund-reason">退款原因 *</label>
+            <input id="refund-reason" name="note" maxlength="500" required placeholder="平台核实说明">
+          </div>
+          <button class="btn btn-danger btn-block" type="submit" name="action" value="refund">平台裁定退款</button>
+        </form>
+      {% endif %}
+
+      {% if not is_admin %}
+        <a class="btn btn-ghost btn-block" href="{% url 'moderation:report_new' 'order' order.id %}">举报订单 / 申请平台介入</a>
+      {% endif %}
+    </section>
+
+    <section class="card card-body">
+      <h2>交接提示</h2>
+      <p class="text-muted">请当面检查物品和配件，双方分别点击确认后才会计为成交。遇到异常请保留站内沟通记录并举报。</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

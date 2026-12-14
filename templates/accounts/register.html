@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}注册 · 校园拾光{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="card form-card auth-card">
+    <span class="eyebrow">JOIN CAMPUS</span>
+    <h1>注册校园账号</h1>
+    <p class="text-muted">学号将作为登录账号，请使用真实校内信息</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+        {% include "partials/form_fields.html" %}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">注册并登录</button>
+    </form>
+    <p class="form-foot">已有账号？<a href="{% url 'accounts:login' %}">返回登录</a></p>
+  </section>
+  <aside class="auth-aside">
+    <span class="eyebrow">SAFE CAMPUS</span>
+    <h2>仅限校内互助使用</h2>
+    <p>请勿填写真实身份证号等敏感信息。联系方式在公开页面会脱敏展示，仅交接相关人员可见完整内容。</p>
+  </aside>
+</div>
+{% endblock %}

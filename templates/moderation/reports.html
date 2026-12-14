@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}举报处置 · 管理后台{% endblock %}
+{% block content %}
+<section class="section-header">
+  <div><span class="eyebrow">REPORT QUEUE</span><h1>举报处置</h1></div>
+</section>
+<nav class="tabs admin-tabs" aria-label="管理后台导航">
+  <a href="{% url 'moderation:dashboard' %}">数据看板</a>
+  <a href="{% url 'moderation:review' %}">发布审核</a>
+  <a href="{% url 'moderation:reports' %}">举报处置</a>
+  <a href="{% url 'moderation:users' %}">用户管理</a>
+  <a href="{% url 'moderation:orders' %}">订单管理</a>
+</nav>
+
+<form class="filter-bar compact-filter" method="get" action="{% url 'moderation:reports' %}">
+  <div class="form-group">
+    <label for="status">处理状态</label>
+    <select id="status" name="status">
+      <option value="">全部状态</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">筛选</button></div>
+</form>
+
+{% if reports %}
+  <div class="card card-body table-wrap">
+    <table>
+      <thead><tr><th>编号</th><th>对象</th><th>类型</th><th>举报人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for report in reports %}
+        <tr>
+          <td>#{{ report.id }}</td>
+          <td>{{ report.get_target_type_display }} #{{ report.target_id }}</td>
+          <td>{{ report.report_type }}</td>
+          <td>{{ report.reporter.name }}</td>
+          <td>{{ report.created_at|date:"m-d H:i" }}</td>
+          <td><span class="badge {{ report.status|badge_class }}">{{ report.get_status_display }}</span></td>
+          <td><a class="btn btn-ghost btn-small" href="{% url 'moderation:report_detail' report.id %}">处理</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">当前没有举报记录。</div>
+{% endif %}
+{% endblock %}

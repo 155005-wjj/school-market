@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load campus_extras %}
+{% block title %}举报已提交 · 校园拾光{% endblock %}
+{% block content %}
+<section class="card form-card">
+  <span class="eyebrow">REPORT SUBMITTED</span>
+  <h1>举报已提交</h1>
+  <p class="text-muted">举报编号 #{{ report.id }}，当前状态：<span class="badge {{ report.status|badge_class }}">{{ report.get_status_display }}</span></p>
+  <dl class="description-list">
+    <div><dt>举报对象</dt><dd>{{ report.get_target_type_display }} #{{ report.target_id }}</dd></div>
+    <div><dt>举报类型</dt><dd>{{ report.report_type }}</dd></div>
+    <div><dt>提交时间</dt><dd>{{ report.created_at|date:"Y-m-d H:i" }}</dd></div>
+  </dl>
+  <div class="quick-actions">
+    <a class="btn btn-primary" href="{% url 'core:home' %}">返回首页</a>
+    <a class="btn btn-ghost" href="{% url 'accounts:profile' %}">查看我的举报</a>
+  </div>
+</section>
+{% endblock %}
